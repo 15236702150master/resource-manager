@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人资源管理中心</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 顶部导航栏 -->
+        <header class="header">
+            <div class="container">
+                <nav class="nav">
+                    <div class="nav-left">
+                        <h1 class="logo"><i class="fas fa-bookmark"></i> 资源管理中心</h1>
+                    </div>
+                    <div class="nav-right">
+                        <div class="search-container">
+                            <i class="fas fa-search search-icon"></i>
+                            <input type="text" id="searchInput" placeholder="搜索资源...">
+                        </div>
+                        <!-- 批量操作工具栏 -->
+                        <div id="batchToolbar" class="batch-toolbar" style="display: none;">
+                            <div class="batch-info">
+                                <span id="selectedCount">0</span> 个已选择
+                            </div>
+                            <div class="batch-actions">
+                                <button class="batch-btn" onclick="resourceManager.selectAll()">
+                                    <i class="fas fa-check-square"></i> 全选
+                                </button>
+                                <button class="batch-btn" onclick="resourceManager.clearSelection()">
+                                    <i class="fas fa-times"></i> 取消选择
+                                </button>
+                                <button class="batch-btn batch-move" onclick="resourceManager.showBatchMoveModal()">
+                                    <i class="fas fa-folder-open"></i> 移动
+                                </button>
+                                <button class="batch-btn batch-delete" onclick="resourceManager.batchDelete()">
+                                    <i class="fas fa-trash"></i> 删除
+                                </button>
+                            </div>
+                        </div>
+                        <div class="expand-controls">
+                            <button class="button button-outline" onclick="resourceManager.expandAll()">
+                                <i class="fas fa-expand-arrows-alt"></i> 全部展开
+                            </button>
+                            <button class="button button-outline" onclick="resourceManager.collapseAll()">
+                                <i class="fas fa-compress-arrows-alt"></i> 全部收起
+                            </button>
+                            <button class="button button-outline" onclick="resourceManager.scrollToTop()">
+                                <i class="fas fa-arrow-up"></i> 回到顶部
+                            </button>
+                        </div>
+                        <button class="button button-secondary" id="importBtn">
+                            <i class="fas fa-file-import"></i> 导入
+                        </button>
+                        <button class="button button-primary" id="exportBtn">
+                            <i class="fas fa-download"></i> 导出
+                        </button>
+                    </div>
+                </nav>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- 左侧分类面板 -->
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <h3>分类管理</h3>
+                    <button class="button button-sm button-primary" id="addCategoryBtn">
+                        <i class="fas fa-plus"></i> 新增分类
+                    </button>
+                </div>
+
+                <!-- 分类列表 -->
+                <div class="category-list" id="categoryList">
+                    <!-- 分类项目将通过JavaScript动态生成 -->
+                </div>
+
+                <!-- 标签管理 -->
+                <div class="tags-section">
+                    <div class="tags-header">
+                        <h4><i class="fas fa-tags"></i> 标签管理</h4>
+                        <button class="button button-sm button-outline" id="manageTagsBtn">
+                            <i class="fas fa-cog"></i>
+                        </button>
+                    </div>
+                    <div class="tags-list" id="tagsList">
+                        <!-- 标签列表 -->
+                    </div>
+                </div>
+
+                <!-- 最近访问 -->
+                <div class="recent-section">
+                    <h4><i class="fas fa-clock"></i> 最近访问</h4>
+                    <div class="recent-list" id="recentList">
+                        <!-- 最近访问的资源 -->
+                    </div>
+                </div>
+            </aside>
+
+            <!-- 右侧资源展示区 -->
+            <main class="content-area">
+                <div class="content-header">
+                    <div class="breadcrumb" id="breadcrumb">
+                        <span class="breadcrumb-item active">选择分类查看资源</span>
+                    </div>
+                    <div class="content-actions">
+                        <button class="button button-sm button-outline" id="expandAllBtn">
+                            <i class="fas fa-expand-arrows-alt"></i> 全部展开
+                        </button>
+                        <button class="button button-sm button-outline" id="collapseAllBtn">
+                            <i class="fas fa-compress-arrows-alt"></i> 全部收起
+                        </button>
+                        <button class="button button-sm button-primary" id="addResourceBtn">
+                            <i class="fas fa-plus"></i> 新增资源
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 资源展示区域 -->
+                <div class="resource-container" id="resourceContainer">
+                    <div class="empty-state">
+                        <i class="fas fa-folder-open"></i>
+                        <h3>选择一个分类开始管理资源</h3>
+                        <p>在左侧选择分类，或创建新的分类来组织您的资源</p>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- 模态框 - 新增/编辑分类 -->
+    <div class="modal" id="categoryModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="categoryModalTitle">新增分类</h3>
+                <button class="modal-close" id="closeCategoryModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="categoryForm">
+                    <div class="form-group">
+                        <label for="categoryName" class="form-label">分类名称</label>
+                        <input type="text" id="categoryName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="categoryDescription" class="form-label">分类描述</label>
+                        <textarea id="categoryDescription" class="form-control" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="categoryIcon" class="form-label">图标</label>
+                        <select id="categoryIcon" class="form-control">
+                            <option value="fas fa-folder">📁 文件夹</option>
+                            <option value="fas fa-book">📚 学习</option>
+                            <option value="fas fa-code">💻 编程</option>
+                            <option value="fas fa-video">🎥 视频</option>
+                            <option value="fas fa-music">🎵 音乐</option>
+                            <option value="fas fa-image">🖼️ 图片</option>
+                            <option value="fas fa-file-alt">📄 文档</option>
+                            <option value="fas fa-tools">🔧 工具</option>
+                            <option value="fas fa-star">⭐ 收藏</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="button button-secondary" id="cancelCategoryBtn">取消</button>
+                <button type="submit" form="categoryForm" class="button button-primary" id="saveCategoryBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框 - 新增/编辑资源 -->
+    <div class="modal" id="resourceModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="resourceModalTitle">新增资源</h3>
+                <button class="modal-close" id="closeResourceModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="resourceForm">
+                    <div class="form-group">
+                        <label for="resourceTitle" class="form-label">资源标题</label>
+                        <input type="text" id="resourceTitle" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="resourceTagInput">标签</label>
+                        <input type="text" id="resourceTagInput" placeholder="输入标签名称，按回车键添加">
+                        <div id="resourceTags" class="resource-tags-container"></div>
+                        <div class="available-tags">
+                            <label>可用标签（点击添加）：</label>
+                            <div id="availableTagsList" class="available-tags-list"></div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="resourceDescription" class="form-label">资源描述</label>
+                        <textarea id="resourceDescription" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="resourceParent" class="form-label">父级资源</label>
+                        <select id="resourceParent" class="form-control">
+                            <option value="">无（顶级资源）</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">超链接管理</label>
+                        <div class="links-container" id="linksContainer">
+                            <!-- 动态生成的链接输入框 -->
+                        </div>
+                        <button type="button" class="button button-sm button-outline" id="addLinkBtn">
+                            <i class="fas fa-plus"></i> 添加链接
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="button button-secondary" id="cancelResourceBtn">取消</button>
+                <button type="submit" form="resourceForm" class="button button-primary" id="saveResourceBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框 - 标签管理 -->
+    <div class="modal" id="tagsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>标签管理</h3>
+                <button class="modal-close" id="closeTagsModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="newTagName" class="form-label">新建标签</label>
+                    <div class="tag-input-group">
+                        <input type="text" id="newTagName" class="form-control" placeholder="输入标签名称">
+                        <input type="color" id="newTagColor" class="tag-color-picker" value="#c3809f">
+                        <button type="button" class="button button-primary" id="createTagBtn">
+                            <i class="fas fa-plus"></i> 创建
+                        </button>
+                    </div>
+                </div>
+                <div class="existing-tags">
+                    <h4>现有标签</h4>
+                    <div class="tags-grid" id="existingTagsGrid">
+                        <!-- 现有标签列表 -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="button button-secondary" id="closeTagsModalBtn">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框 - 链接预览 -->
+    <div class="modal" id="linkPreviewModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>链接预览</h3>
+                <button class="modal-close" id="closeLinkPreviewModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="linkPreviewContent">
+                    <!-- 链接预览内容 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 浮动回到顶部按钮 -->
+    <div class="scroll-controls">
+        <button class="scroll-btn scroll-top" onclick="resourceManager.scrollToTop()" title="回到顶部">
+            <i class="fas fa-arrow-up"></i>
+        </button>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
